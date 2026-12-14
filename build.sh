@@ -13,6 +13,7 @@ done
 git checkout -q --detach "$rev"
 test "$(git rev-parse HEAD)" = "$rev"
 patch -d drivers/pinctrl/mediatek -p0 < "$base/gpio.patch"
+patch -d drivers/pinctrl/mediatek -p0 < "$base/eint-common.patch"
 export ARCH=arm64 LLVM=-19
 make -s kernelversion | tee "$r/version.txt"
 grep -Fx 7.3.1 "$r/version.txt"
@@ -52,7 +53,8 @@ echo 'obj-m := wifi_ant_check.o' > Makefile
 make -C "$base/common" M="$v" modules 2>&1 | tee "$r/wifi-build.log"
 test -s wifi_ant_check.ko
 cp wifi_ant_check.ko "$r/"
-# Compile only: vendor EINT is not ported.
+# Compile-only MT6768 EINT trial.
+grep -Fx CONFIG_EINT_MTK=y "$r/effective.config"
 p=$(mktemp -d)
 cd "$p"
 grep -Fx CONFIG_PINCTRL_MTK_PARIS=y "$r/effective.config"
@@ -61,6 +63,7 @@ for f in pinctrl-mt6768.c pinctrl-mtk-mt6768.h; do
 done
 sha256sum -c "$base/pinctrl.sha256"
 patch -p0 < "$base/pinctrl.patch"
+patch -p0 < "$base/eint-soc.patch"
 printf '%s\n' 'obj-m := pinctrl-mt6768.o' 'ccflags-y += -I$(srctree)/drivers/pinctrl/mediatek' > Makefile
 make -C "$base/common" M="$p" modules 2>&1 | tee "$r/pinctrl-build.log"
 test -s pinctrl-mt6768.ko

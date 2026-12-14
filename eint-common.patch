@@ -1,0 +1,56 @@
+--- pinctrl-mtk-common-v2.c
++++ pinctrl-mtk-common-v2.c
+@@ -386,4 +386,45 @@
+ };
+ 
++/* MT6768 keeps the IRQ domain on PIO but resources on a separate node. */
++static int mt6768_build_eint(struct mtk_pinctrl *hw)
++{
++	struct device_node *node __free(device_node) =
++		of_parse_phandle(hw->dev->of_node, "mediatek,eint", 0);
++	struct mtk_eint *e;
++	struct resource res;
++	u32 count, instances;
++	int ret;
++
++	if (!node || !hw->soc->eint_hw ||
++	    of_property_read_u32(node, "mediatek,total-pin-number", &count) ||
++	    count != hw->soc->eint_hw->ap_num ||
++	    of_property_read_u32(node, "mediatek,instance-num", &instances) ||
++	    instances != 1 || of_property_read_bool(node, "mediatek,pins"))
++		return -EINVAL;
++	if (of_address_to_resource(node, 0, &res) || resource_size(&res) < 0x1000)
++		return -EINVAL;
++	e = devm_kzalloc(hw->dev, sizeof(*e), GFP_KERNEL);
++	if (!e)
++		return -ENOMEM;
++	e->base = devm_kzalloc(hw->dev, sizeof(*e->base), GFP_KERNEL);
++	if (!e->base)
++		return -ENOMEM;
++	e->base[0] = devm_ioremap_resource(hw->dev, &res);
++	if (IS_ERR(e->base[0]))
++		return PTR_ERR(e->base[0]);
++	e->irq = of_irq_get(node, 0);
++	if (e->irq <= 0)
++		return e->irq ?: -EINVAL;
++	e->nbase = 1;
++	e->dev = hw->dev;
++	e->hw = hw->soc->eint_hw;
++	e->pctl = hw;
++	e->gpio_xlate = &mtk_eint_xt;
++	ret = mtk_eint_do_init(e, NULL);
++	if (!ret)
++		hw->eint = e;
++	return ret;
++}
++
+ int mtk_build_eint(struct mtk_pinctrl *hw, struct platform_device *pdev)
+ {
+@@ -396,4 +437,7 @@
+ 	if (!of_property_read_bool(np, "interrupt-controller"))
+ 		return -ENODEV;
++
++	if (of_device_is_compatible(np, "mediatek,mt6768-pinctrl"))
++		return mt6768_build_eint(hw);
+ 
+ 	hw->eint = devm_kzalloc(hw->dev, sizeof(*hw->eint), GFP_KERNEL);

@@ -1,0 +1,17 @@
+--- pinctrl-mt6768.c
++++ pinctrl-mt6768.c
+@@ -46,5 +46,14 @@
+ };
+ 
++static const struct mtk_eint_hw mt6768_eint = {
++	.port_mask = 7,
++	.ports = 5,
++	.ap_num = 160,
++	.db_cnt = 32,
++	.db_time = debounce_time_mt6878,
++};
++
+ static const struct mtk_pin_soc mt6768_data = {
++	.eint_hw = &mt6768_eint,
+ 	.reg_cal = mt6768_reg_cals,
+ 	.pins = mtk_pins_mt6768,
