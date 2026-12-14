@@ -41,3 +41,12 @@ test -s Module.symvers
 test -s modules.order
 cd "$r"
 sha256sum Image.gz effective.config in-tree-modules.tar.gz Module.symvers >SHA256SUMS
+# Compile-only vendor trial, separate from the kernel and in-tree modules.
+v=$(mktemp -d)
+cd "$v"
+curl -fsSL --retry 3 https://raw.githubusercontent.com/MiCode/MTK_kernel_device_modules/cc23c641b9a489ec9c26c552953d901782b26365/drivers/misc/mediatek/wifi_ant_check/wifi_ant_check.c -o wifi_ant_check.c
+echo '8b0a491fdcbf023808a26fb71e8aed68adb87e09eaa2b207bd5c68ec2f5da6f3  wifi_ant_check.c' | sha256sum -c -
+patch -p0 < "$base/wifi.patch"
+echo 'obj-m := wifi_ant_check.o' > Makefile
+make -C "$base/common" M="$v" modules 2>&1 | tee "$r/wifi-build.log"
+test -s wifi_ant_check.ko
