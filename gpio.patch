@@ -1,0 +1,34 @@
+--- pinctrl-mtk-common-v2.h
++++ pinctrl-mtk-common-v2.h
+@@ -234,4 +234,5 @@
+ /* struct mtk_pin_soc - the structure that holds SoC-specific data */
+ struct mtk_pin_soc {
++	bool race_free_access;
+ 	const struct mtk_pin_reg_calc	*reg_cal;
+ 	const struct mtk_pin_desc	*pins;
+--- pinctrl-mtk-common-v2.c
++++ pinctrl-mtk-common-v2.c
+@@ -204,4 +204,23 @@
+ 	if (value < 0 || value > pf.mask)
+ 		return -EINVAL;
++
++	if (!pf.next && hw->soc->race_free_access) {
++		u32 set = value & pf.mask;
++		u32 clr = ~set & pf.mask;
++
++		/* MT6768: MODE uses masked writes, other fields use SET/CLR. */
++		if (field == PINCTRL_PIN_REG_MODE) {
++			if (value >= 8)
++				return -EINVAL;
++			mtk_w32(hw, pf.index, pf.offset + 0xc,
++				(set | 8U) << pf.bitpos);
++		} else {
++			if (set)
++				mtk_w32(hw, pf.index, pf.offset + 4, set << pf.bitpos);
++			if (clr)
++				mtk_w32(hw, pf.index, pf.offset + 8, clr << pf.bitpos);
++		}
++		return 0;
++	}
+ 
+ 	if (!pf.next)
