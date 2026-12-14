@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+base=$PWD
+r=$PWD/results
+mkdir -p "$r"
+rev=46fb4c9be100f0ed27a98c022346bc2d833d1299
+git init -q common
+cd common
+for i in 1 2 3; do
+  git -c http.version=HTTP/1.1 fetch -q --depth=1 https://android.googlesource.com/kernel/common "$rev" && break
+  sleep 5
+done
+git checkout -q --detach "$rev"
+test "$(git rev-parse HEAD)" = "$rev"
+export ARCH=arm64 LLVM=-19
+make -s kernelversion | tee "$r/version.txt"
+grep -Fx 7.3.1 "$r/version.txt"
+scripts/kconfig/merge_config.sh -m arch/arm64/configs/gki_defconfig "$base"/{dew,soc,device,port}.config
+make olddefconfig </dev/null
+cp .config "$r/effective.config"
+for f in dew soc device; do
+ grep -E '^CONFIG_.*=[ym]$' "$base/$f.config" | grep -vxFf .config > "$r/$f-missing.txt" || true
+done
+for key in ARM64 ARCH_MEDIATEK ARM64_4K_PAGES ANDROID_BINDER_IPC ANDROID_BINDERFS; do grep -Fx "CONFIG_$key=y" .config; done
+make -j"$(nproc)" Image.gz 2>&1 | tee "$r/build.log" | tail -50
+img=arch/arm64/boot/Image
+test "$(od -An -tx1 -j56 -N4 "$img" | tr -d ' ')" = 41524d64
+gzip -dc "$img.gz" | cmp - "$img"
+cp "$img.gz" System.map include/config/kernel.release "$r/"
+cd "$r"
+sha256sum Image.gz effective.config >SHA256SUMS

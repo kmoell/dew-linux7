@@ -1,0 +1,3 @@
+# POCO C85 4G / Redmi 15C (dew), experimental 7.3 ARM64 build
+
+Not flashable. `bash build.sh` on Ubuntu 24.04 with dependencies from `.github/workflows/build.yml`. Android Common 46fb4c9be100f0ed27a98c022346bc2d833d1299 (android18-7.3) plus MiCode/Xiaomi_Kernel_OpenSource e91fa1498975bc6e268fa91fffdb855a369fe69c arch/arm64/configs/gki_defconfig (dew.config), MiCode/MTK_kernel_device_modules cc23c641b9a489ec9c26c552953d901782b26365 kernel/configs/{mt6768_overlay,dew}.config (soc.config, device.config). port.config selects 4K pages, C Binder and common MediaTek support. No third party root patches. See effective.config and *-missing.txt for actual Kconfig resolution. GKI source migration only; vendor drivers not linked. Do not reuse 6.6 modules on 7.3.
