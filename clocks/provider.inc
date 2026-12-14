@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-2.0
+/* Only explicit test DT compatibles. ID zero is SYSPLL, use clk26m directly. */
+static DEFINE_SPINLOCK(top_lock);
+static const struct mtk_clk_desc top_desc = {
+	.fixed_clks = fixed_clks, .num_fixed_clks = ARRAY_SIZE(fixed_clks),
+	.factor_clks = top_divs, .num_factor_clks = ARRAY_SIZE(top_divs),
+	.mux_clks = top_muxes, .num_mux_clks = ARRAY_SIZE(top_muxes),
+	.composite_clks = top_audmuxes, .num_composite_clks = ARRAY_SIZE(top_audmuxes),
+	.clks = top_clks, .num_clks = ARRAY_SIZE(top_clks), .clk_lock = &top_lock,
+};
+
+static int dew_probe(struct platform_device *pdev)
+{
+	struct device *dev = &pdev->dev;
+	struct clk_hw_onecell_data *data;
+	int ret;
+
+	if (device_get_match_data(dev) == &top_desc)
+t	/* Sparse IDs require 136 slots, not 131. Defer binding. */
+		if (ARRAY_SIZE(fixed_clks) + ARRAY_SIZE(top_divs) + ARRAY_SIZE(top_muxes) +
+		    ARRAY_SIZE(top_audmuxes) + ARRAY_SIZE(top_clks) < CLK_TOP_NR_CLK)
+			return -EOPNOTSUPP;
+	if (device_get_match_data(dev) == &top_desc)
+		return mtk_clk_simple_probe(pdev);
+	if (!of_device_is_compatible(dev->of_node, "mediatek,mt6768-dew-apmixed"))
+		return -ENODEV;
+	data = mtk_alloc_clk_data(CLK_APMIXED_NR_CLK);
+	if (!data)
+		return -ENOMEM;
+	ret = mtk_clk_register_plls(dev, plls, ARRAY_SIZE(plls), data);
+	if (ret)
+		goto free;
+	ret = mtk_clk_register_gates(dev, dev->of_node, apmixed_clks,
+				     ARRAY_SIZE(apmixed_clks), data);
+	if (ret)
+		goto unregister_plls;
+	ret = of_clk_add_hw_provider(dev->of_node, of_clk_hw_onecell_get, data);
+	if (!ret) {
+		platform_set_drvdata(pdev, data);
+		return 0;
+	}
+	mtk_clk_unregister_gates(apmixed_clks, ARRAY_SIZE(apmixed_clks), data);
+unregister_plls:
+	mtk_clk_unregister_plls(plls, ARRAY_SIZE(plls), data);
+free:
+	mtk_free_clk_data(data);
+	return ret;
+}
+
+static void dew_remove(struct platform_device *pdev)
+{
+	struct clk_hw_onecell_data *data = platform_get_drvdata(pdev);
+
+	if (device_get_match_data(&pdev->dev) == &top_desc) {
+		mtk_clk_simple_remove(pdev);
+		return;
+	}
+	of_clk_del_provider(pdev->dev.of_node);
+	mtk_clk_unregister_gates(apmixed_clks, ARRAY_SIZE(apmixed_clks), data);
+	mtk_clk_unregister_plls(plls, ARRAY_SIZE(plls), data);
+	mtk_free_clk_data(data);
+}
+
+static const struct of_device_id dew_match[] = {
+	{ .compatible = "mediatek,mt6768-dew-topckgen", .data = &top_desc },
+	{ .compatible = "mediatek,mt6768-dew-apmixed" },
+	{}
+};
+static struct platform_driver dew_driver = {
+	.driver = { .name = "dew-clocks", .of_match_table = dew_match },
+	.probe = dew_probe, .remove = dew_remove,
+};
+static void __exit dew_exit(void)
+{
+	platform_driver_unregister(&dew_driver);
+}
+module_exit(dew_exit);

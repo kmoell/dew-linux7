@@ -9,8 +9,11 @@
 #include "clk-pll.h"
 #include "mt6768-clk.h"
 #include "tables.inc"
+#include "clk-mux.h"
+#include "top.inc"
 
-/* Compile trial only: deliberately no automatic device matching. */
+#include <linux/property.h>
+#include "provider.inc"
 struct dew_bank {
 	const char *name;
 	const struct mtk_gate *gates;
@@ -50,8 +53,8 @@ static int __init dew_validate(void)
 				return -EINVAL;
 		}
 	}
-	return 0;
+	return platform_driver_register(&dew_driver);
 }
 module_init(dew_validate);
-MODULE_DESCRIPTION("MT6768 clock table validation only");
+MODULE_DESCRIPTION("MT6768 experimental clock providers");
 MODULE_LICENSE("GPL");
