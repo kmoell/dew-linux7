@@ -50,3 +50,19 @@ patch -p0 < "$base/wifi.patch"
 echo 'obj-m := wifi_ant_check.o' > Makefile
 make -C "$base/common" M="$v" modules 2>&1 | tee "$r/wifi-build.log"
 test -s wifi_ant_check.ko
+cp wifi_ant_check.ko "$r/"
+# Compile only: vendor EINT and race-free GPIO semantics are not ported.
+p=$(mktemp -d)
+cd "$p"
+grep -Fx CONFIG_PINCTRL_MTK_PARIS=y "$r/effective.config"
+for f in pinctrl-mt6768.c pinctrl-mtk-mt6768.h; do
+  curl -fsSL --retry 3 "https://raw.githubusercontent.com/MiCode/MTK_kernel_device_modules/cc23c641b9a489ec9c26c552953d901782b26365/drivers/pinctrl/mediatek/$f" -o "$f"
+done
+sha256sum -c "$base/pinctrl.sha256"
+patch -p0 < "$base/pinctrl.patch"
+printf '%s\n' 'obj-m := pinctrl-mt6768.o' 'ccflags-y += -I$(srctree)/drivers/pinctrl/mediatek' > Makefile
+make -C "$base/common" M="$p" modules 2>&1 | tee "$r/pinctrl-build.log"
+test -s pinctrl-mt6768.ko
+cp pinctrl-mt6768.ko "$r/"
+cd "$r"
+sha256sum wifi_ant_check.ko pinctrl-mt6768.ko >> SHA256SUMS
