@@ -27,5 +27,17 @@ img=arch/arm64/boot/Image
 test "$(od -An -tx1 -j56 -N4 "$img" | tr -d ' ')" = 41524d64
 gzip -dc "$img.gz" | cmp - "$img"
 cp "$img.gz" System.map include/config/kernel.release "$r/"
+grep -Fx CONFIG_MODULES=y .config
+make -j"$(nproc)" modules 2>&1 | tee "$r/modules.log" | tail -50
+cp Module.symvers modules.order "$r/"
+while IFS= read -r line; do
+  case "$line" in CONFIG_*=m) ;; *) continue ;; esac
+  key=${line%=m}
+  value=$(grep -m1 "^$key=" .config || true)
+  printf '%s\t%s\n' "$key" "${value:-disabled-or-unknown}"
+done < "$base/device.config" > "$r/device-module-status.tsv"
+sed 's|\.o$|.ko|' modules.order | tar -czf "$r/in-tree-modules.tar.gz" -T -
+test -s Module.symvers
+test -s modules.order
 cd "$r"
-sha256sum Image.gz effective.config >SHA256SUMS
+sha256sum Image.gz effective.config in-tree-modules.tar.gz Module.symvers >SHA256SUMS
