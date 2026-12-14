@@ -70,3 +70,11 @@ test -s pinctrl-mt6768.ko
 cp pinctrl-mt6768.ko "$r/"
 cd "$r"
 sha256sum wifi_ant_check.ko pinctrl-mt6768.ko >> SHA256SUMS
+# MiCode cc23c641b9a489ec9c26c552953d901782b26365 clock tables, not a boot driver.
+tail -16 "$base/port.config" | while IFS='=' read -r key requested; do
+  grep -m1 "^$key=" effective.config || echo "$key=unavailable"
+done > platform-status.txt
+make -C "$base/common" M="$base/clocks" modules 2>&1 | tee clocks-build.log
+cp "$base/clocks/dew-clocks.ko" .
+sha256sum dew-clocks.ko >> SHA256SUMS
+sha256sum -c SHA256SUMS
