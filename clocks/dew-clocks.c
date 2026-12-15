@@ -31,7 +31,22 @@ static const struct dew_bank banks[] = {
 static int __init dew_validate(void)
 {
 	unsigned int i, j;
-	DECLARE_BITMAP(ids, CLK_IFR_NR_CLK);
+	DECLARE_BITMAP(ids, CLK_TOP_NR_CLK);
+
+	bitmap_zero(ids, CLK_TOP_NR_CLK);
+#define CHECK_TOP(arr) do { \
+	for (j = 0; j < ARRAY_SIZE(arr); j++) { \
+		unsigned int id = (arr)[j].id; \
+		if (id >= CLK_TOP_NR_CLK || test_and_set_bit(id, ids)) \
+			return -EINVAL; \
+	} \
+} while (0)
+	CHECK_TOP(fixed_clks);
+	CHECK_TOP(top_divs);
+	CHECK_TOP(top_muxes);
+	CHECK_TOP(top_audmuxes);
+	CHECK_TOP(top_clks);
+#undef CHECK_TOP
 
 	for (i = 0; i < ARRAY_SIZE(banks); i++) {
 		const struct dew_bank *b = &banks[i];

@@ -12,6 +12,7 @@ for i in 1 2 3; do
 done
 git checkout -q --detach "$rev"
 test "$(git rev-parse HEAD)" = "$rev"
+patch -d drivers/clk/mediatek -p0 < "$base/clocks/sparse.patch"
 patch -d drivers/pinctrl/mediatek -p0 < "$base/gpio.patch"
 patch -d drivers/pinctrl/mediatek -p0 < "$base/eint-common.patch"
 export ARCH=arm64 LLVM=-19
