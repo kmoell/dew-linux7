@@ -15,13 +15,13 @@ static int dew_probe(struct platform_device *pdev)
 	struct clk_hw_onecell_data *data;
 	int ret;
 
-	if (device_get_match_data(dev) == &top_desc)
-t	/* Sparse IDs require 136 slots, not 131. Defer binding. */
+	if (device_get_match_data(dev) == &top_desc) {
+		/* Sparse IDs require 136 slots, not 131. Defer binding. */
 		if (ARRAY_SIZE(fixed_clks) + ARRAY_SIZE(top_divs) + ARRAY_SIZE(top_muxes) +
 		    ARRAY_SIZE(top_audmuxes) + ARRAY_SIZE(top_clks) < CLK_TOP_NR_CLK)
 			return -EOPNOTSUPP;
-	if (device_get_match_data(dev) == &top_desc)
 		return mtk_clk_simple_probe(pdev);
+	}
 	if (!of_device_is_compatible(dev->of_node, "mediatek,mt6768-dew-apmixed"))
 		return -ENODEV;
 	data = mtk_alloc_clk_data(CLK_APMIXED_NR_CLK);
