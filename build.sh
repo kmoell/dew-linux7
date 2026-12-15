@@ -16,11 +16,11 @@ patch -F0 -d drivers/clk/mediatek -p0 < "$base/clocks/sparse.patch"
 # Built-in experimental MT6768 providers. Modules never reach the device image,
 # so the clock and power-domain drivers are linked into vmlinux (module_init
 # still runs at late_initcall). Stock DTS compatibles are used; unverified.
-mkdir -p common/drivers/clk/mediatek common/drivers/soc/mediatek
-cp clocks/dew-clocks.c clocks/tables.inc clocks/top.inc clocks/provider.inc clocks/mt6768-clk.h common/drivers/clk/mediatek/
-cp scpsys/dew-scpsys.c scpsys/mt6768-power.h common/drivers/soc/mediatek/
-sed -i '1i obj-y += dew-clocks.o' common/drivers/clk/mediatek/Makefile
-sed -i '1i obj-y += dew-scpsys.o' common/drivers/soc/mediatek/Makefile
+mkdir -p "$base/common/drivers/clk/mediatek" "$base/common/drivers/soc/mediatek"
+cp "$base"/clocks/{dew-clocks.c,tables.inc,top.inc,provider.inc,mt6768-clk.h} "$base"/common/drivers/clk/mediatek/
+cp "$base"/scpsys/{dew-scpsys.c,mt6768-power.h} "$base"/common/drivers/soc/mediatek/
+sed -i '1i obj-y += dew-clocks.o' "$base/common/drivers/clk/mediatek/Makefile"
+sed -i '1i obj-y += dew-scpsys.o' "$base/common/drivers/soc/mediatek/Makefile"
 # Experimental MT6768 compatibles mapped to nearest Common data; not device-verified.
 sed -i '/mediatek,mt8192-i2c/a\	{ .compatible = "mediatek,mt6768-i2c", .data = \&mt8192_compat },' drivers/i2c/busses/i2c-mt65xx.c
 sed -i '/mediatek,mt8183-mmc/a\	{ .compatible = "mediatek,mt6768-mmc", .data = \&mt8183_compat},' drivers/mmc/host/mtk-sd.c
