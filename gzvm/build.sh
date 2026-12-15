@@ -7,8 +7,11 @@ fetch() {
 }
 fetch qemu AnyLaySys/qemu-gzvm a52ea0dbe9d4b11d087e5321b9850fb7a7d47a26
 fetch vnc LibVNC/libvncserver 9b54b1ec32731bd23158ca014dc18014db4194c3
+api=35
+test -x "$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${api}-clang"
+sed -i "s/^apiLevel=.*/apiLevel=$api/" qemu/build.sh
 cmake -S vnc -B vncout -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
- -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-36 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+ -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${api} -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
  -DWITH_{EXAMPLES,TESTS,WEBSOCKETS,TIGHTVNC_FILETRANSFER,IPv6,OPENSSL,GNUTLS,ZLIB,LZO,JPEG,PNG,SASL,GCRYPT}=OFF
 cmake --build vncout --target vncserver -j2
 export alsDir=$PWD/staging
