@@ -83,7 +83,8 @@ static int dew_probe(struct platform_device *pdev)
 
 	if (device_get_match_data(dev))
 		return mtk_clk_simple_probe(pdev);
-	if (!of_device_is_compatible(dev->of_node, "mediatek,mt6768-dew-apmixed"))
+	if (!of_device_is_compatible(dev->of_node, "mediatek,mt6768-dew-apmixed") &&
+	    !of_device_is_compatible(dev->of_node, "mediatek,apmixed"))
 		return -ENODEV;
 	data = mtk_alloc_clk_data(CLK_APMIXED_NR_CLK);
 	if (!data)
@@ -141,6 +142,23 @@ static const struct of_device_id dew_match[] = {
 	{ .compatible = "mediatek,mt6768-dew-mipi2b", .data = &mipi2b_desc },
 	{ .compatible = "mediatek,mt6768-dew-mfgcfg", .data = &mfgcfg_desc },
 	{ .compatible = "mediatek,mt6768-dew-gce", .data = &gce_desc },
+	/*
+	 * Stock MT6768 DTS node names. These are bound by no other driver in
+	 * Android Common (its MediaTek clock drivers use "mediatek,mtXXXX-*"
+	 * names), so the experimental tables can attach to the real device
+	 * tree instead of private test nodes. Not verified on hardware.
+	 */
+	{ .compatible = "mediatek,topckgen", .data = &top_desc },
+	{ .compatible = "mediatek,apmixed" },
+	{ .compatible = "mediatek,infracfg_ao", .data = &ifr_desc },
+	{ .compatible = "mediatek,pericfg", .data = &peri_desc },
+	{ .compatible = "mediatek,venc_gcon", .data = &venc_desc },
+	{ .compatible = "mediatek,vdec_gcon", .data = &vdec_desc },
+	{ .compatible = "mediatek,mt6768-camsys", .data = &cam_desc },
+	{ .compatible = "mediatek,mt6768-imgsys", .data = &img_desc },
+	{ .compatible = "mediatek,audio", .data = &audio_desc },
+	{ .compatible = "mediatek,mmsys_config", .data = &mm_desc },
+	{ .compatible = "mediatek,mt6768-gceclk", .data = &gce_desc },
 	{}
 };
 static struct platform_driver dew_driver = {
