@@ -1,0 +1,23 @@
+--- hw/display/virtio-gpu-gl-pci.c
++++ hw/display/virtio-gpu-gl-pci.c
+@@ -103,0 +104,18 @@
++/* Software scanout for the VNC listener, sharing the PCI transport. */
++static void dew_gpu_init(Object *obj)
++{
++    VirtIOGPUGLPCI *dev = (VirtIOGPUGLPCI *)obj;
++
++    virtio_instance_init_common(obj, &dev->vdev, sizeof(dev->vdev),
++                                TYPE_VIRTIO_GPU);
++    VIRTIO_GPU_GL_PCI_BASE(obj)->vgpu = VIRTIO_GPU_BASE(&dev->vdev);
++}
++
++static const VirtioPCIDeviceTypeInfo dew_gpu_info = {
++    .generic_name = "virtio-gpu-pci",
++    .parent = TYPE_VIRTIO_GPU_GL_PCI_BASE,
++    .instance_size = sizeof(VirtIOGPUGLPCI),
++    .instance_init = dew_gpu_init,
++};
++module_obj("virtio-gpu-pci");
++
+@@ -107,0 +126 @@
++    virtio_pci_types_register(&dew_gpu_info);

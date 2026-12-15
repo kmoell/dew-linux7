@@ -16,6 +16,7 @@ cmake -S vnc -B vncout -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/
 cmake --build vncout --target vncserver -j2
 export alsDir=$PWD/staging
 mkdir -p "$alsDir/app/src/main"
+patch -F0 -d qemu -p0 < gzvm/gpu.patch
 cp gzvm/dew-vnc.c qemu/ui/
 sed -i "1i system_ss.add(files('dew-vnc.c'))" qemu/ui/meson.build
 sed -i '/qemu_display_init(ds, \&dpy);/a\    { extern void dew_vnc_init(void); dew_vnc_init(); }' qemu/system/vl.c
@@ -24,5 +25,6 @@ bash qemu/build.sh
 out=qemu/build/out/qemu-gzvm
 cp gzvm/start.sh "$out/"
 strings "$out/qemu-system-aarch64" | grep 'DEW_VNC_PASSWORD'
+strings "$out/qemu-system-aarch64" | grep -Fx virtio-gpu-pci
 tar czf gzvm-vnc.tar.gz -C qemu/build/out qemu-gzvm
 sha256sum gzvm-vnc.tar.gz > gzvm-vnc.tar.gz.sha256
