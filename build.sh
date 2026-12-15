@@ -107,6 +107,6 @@ sha256sum -c SHA256SUMS
 ak="$base/ak"
 test -f "$ak/anykernel.sh"
 cp Image.gz "$ak/Image.gz"
-cp "$base/overl.dtbo" "$ak/dtb" 2>/dev/null || true
+cp "$base/overl.dtbo" "$ak/overlay.dtbo"
 (cd "$ak" && zip -qr9 "$r/dew-7.3.1-A17-AK3-EXPERIMENTAL.zip" . -x '*.git*')
 sha256sum "$r/dew-7.3.1-A17-AK3-EXPERIMENTAL.zip" >> "$r/SHA256SUMS"

@@ -40,4 +40,9 @@ PATCH_VBMETA_FLAG=0;
 ui_print "Experimental: vendor modules incompatible. Boot failure likely.";
 split_boot;
 patch_cmdline "console" "console=tty0";
+# simplefb overlay: adds a framebuffer node on top of the bootloader DTB
+if [ -f $AKHOME/overlay.dtbo ]; then
+  mv -f $AKHOME/overlay.dtbo dtb 2>/dev/null;
+  ui_print "simplefb overlay attached";
+fi;
 flash_boot;
