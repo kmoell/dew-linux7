@@ -39,4 +39,5 @@ PATCH_VBMETA_FLAG=0;
 
 ui_print "Experimental: vendor modules incompatible. Boot failure likely.";
 split_boot;
+patch_cmdline "console" "console=tty0";
 flash_boot;

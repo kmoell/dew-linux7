@@ -109,20 +109,6 @@ free:
 	return ret;
 }
 
-static void dew_remove(struct platform_device *pdev)
-{
-	struct clk_hw_onecell_data *data = platform_get_drvdata(pdev);
-
-	if (device_get_match_data(&pdev->dev)) {
-		mtk_clk_simple_remove(pdev);
-		return;
-	}
-	of_clk_del_provider(pdev->dev.of_node);
-	mtk_clk_unregister_gates(apmixed_clks, ARRAY_SIZE(apmixed_clks), data);
-	mtk_clk_unregister_plls(plls, ARRAY_SIZE(plls), data);
-	mtk_free_clk_data(data);
-}
-
 static const struct of_device_id dew_match[] = {
 	{ .compatible = "mediatek,mt6768-dew-topckgen", .data = &top_desc },
 	{ .compatible = "mediatek,mt6768-dew-apmixed" },
@@ -163,10 +149,6 @@ static const struct of_device_id dew_match[] = {
 };
 static struct platform_driver dew_driver = {
 	.driver = { .name = "dew-clocks", .of_match_table = dew_match },
-	.probe = dew_probe, .remove = dew_remove,
+	.probe = dew_probe,
 };
-static void __exit dew_exit(void)
-{
-	platform_driver_unregister(&dew_driver);
-}
-module_exit(dew_exit);
+/* built-in: driver is never unregistered */

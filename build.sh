@@ -13,6 +13,14 @@ done
 git checkout -q --detach "$rev"
 test "$(git rev-parse HEAD)" = "$rev"
 patch -F0 -d drivers/clk/mediatek -p0 < "$base/clocks/sparse.patch"
+# Built-in experimental MT6768 providers. Modules never reach the device image,
+# so the clock and power-domain drivers are linked into vmlinux (module_init
+# still runs at late_initcall). Stock DTS compatibles are used; unverified.
+mkdir -p common/drivers/clk/mediatek common/drivers/soc/mediatek
+cp clocks/dew-clocks.c clocks/tables.inc clocks/top.inc clocks/provider.inc clocks/mt6768-clk.h common/drivers/clk/mediatek/
+cp scpsys/dew-scpsys.c scpsys/mt6768-power.h common/drivers/soc/mediatek/
+sed -i '1i obj-y += dew-clocks.o' common/drivers/clk/mediatek/Makefile
+sed -i '1i obj-y += dew-scpsys.o' common/drivers/soc/mediatek/Makefile
 # Experimental MT6768 compatibles mapped to nearest Common data; not device-verified.
 sed -i '/mediatek,mt8192-i2c/a\	{ .compatible = "mediatek,mt6768-i2c", .data = \&mt8192_compat },' drivers/i2c/busses/i2c-mt65xx.c
 sed -i '/mediatek,mt8183-mmc/a\	{ .compatible = "mediatek,mt6768-mmc", .data = \&mt8183_compat},' drivers/mmc/host/mtk-sd.c
@@ -74,6 +82,12 @@ printf '%s\n' 'obj-m := pinctrl-mt6768.o' 'ccflags-y += -I$(srctree)/drivers/pin
 make -C "$base/common" M="$p" modules 2>&1 | tee "$r/pinctrl-build.log"
 test -s pinctrl-mt6768.ko
 cp pinctrl-mt6768.ko "$r/"
+# Built-in copy: an out-of-tree module never reaches the device image.
+cp pinctrl-mt6768.c pinctrl-mtk-mt6768.h "$base/common/drivers/pinctrl/mediatek/"
+sed -i '1i obj-y += pinctrl-mt6768.o' "$base/common/drivers/pinctrl/mediatek/Makefile"
+mkdir -p "$base/common/drivers/video/fbdev"
+cp "$base/dewfb/dew-fb.c" "$base/common/drivers/video/fbdev/"
+sed -i '1i obj-y += dew-fb.o' "$base/common/drivers/video/fbdev/Makefile"
 cd "$r"
 sha256sum wifi_ant_check.ko pinctrl-mt6768.ko >> SHA256SUMS
 # MiCode cc23c641b9a489ec9c26c552953d901782b26365 clock tables, not a boot driver.
@@ -93,5 +107,6 @@ sha256sum -c SHA256SUMS
 ak="$base/ak"
 test -f "$ak/anykernel.sh"
 cp Image.gz "$ak/Image.gz"
+cp "$base/overl.dtbo" "$ak/dtb" 2>/dev/null || true
 (cd "$ak" && zip -qr9 "$r/dew-7.3.1-A17-AK3-EXPERIMENTAL.zip" . -x '*.git*')
 sha256sum "$r/dew-7.3.1-A17-AK3-EXPERIMENTAL.zip" >> "$r/SHA256SUMS"
