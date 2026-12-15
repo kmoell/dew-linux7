@@ -13,6 +13,9 @@ done
 git checkout -q --detach "$rev"
 test "$(git rev-parse HEAD)" = "$rev"
 patch -F0 -d drivers/clk/mediatek -p0 < "$base/clocks/sparse.patch"
+# Experimental MT6768 compatibles mapped to nearest Common data; not device-verified.
+sed -i '/mediatek,mt8192-i2c/a\	{ .compatible = "mediatek,mt6768-i2c", .data = \&mt8192_compat },' drivers/i2c/busses/i2c-mt65xx.c
+sed -i '/mediatek,mt8183-mmc/a\	{ .compatible = "mediatek,mt6768-mmc", .data = \&mt8183_compat},' drivers/mmc/host/mtk-sd.c
 patch -d drivers/pinctrl/mediatek -p0 < "$base/gpio.patch"
 patch -d drivers/pinctrl/mediatek -p0 < "$base/eint-common.patch"
 export ARCH=arm64 LLVM=-19
