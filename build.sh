@@ -87,7 +87,7 @@ cp pinctrl-mt6768.c pinctrl-mtk-mt6768.h "$base/common/drivers/pinctrl/mediatek/
 sed -i '1i obj-y += pinctrl-mt6768.o' "$base/common/drivers/pinctrl/mediatek/Makefile"
 mkdir -p "$base/common/drivers/video/fbdev"
 cp "$base/dewfb/dew-fb.c" "$base/common/drivers/video/fbdev/"
-sed -i '1i obj-y += dew-fb.o' "$base/common/drivers/video/fbdev/Makefile"
+sed -i '1i obj-$(CONFIG_FB_SIMPLE) += dew-fb.o' "$base/common/drivers/video/fbdev/Makefile"
 cd "$r"
 sha256sum wifi_ant_check.ko pinctrl-mt6768.ko >> SHA256SUMS
 # MiCode cc23c641b9a489ec9c26c552953d901782b26365 clock tables, not a boot driver.
