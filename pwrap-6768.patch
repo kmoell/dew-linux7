@@ -217,7 +217,9 @@
 + };
 @@ -1317,0 +1532,1 @@
 +	PWRAP_MT6768,
-@@ -2291,0 +2507,12 @@
+@@ -1842,0 +2058,1 @@
++	case PWRAP_MT6768:
+@@ -2291,0 +2508,12 @@
 +static const struct pmic_wrapper_type pwrap_mt6768 = {
 +	.regs = mt6768_regs,
 +	.type = PWRAP_MT6768,
@@ -230,8 +232,8 @@
 +	.init_reg_clock = pwrap_common_init_reg_clock,
 +	.init_soc_specific = NULL,
 +};
-@@ -2449,0 +2678,1 @@
+@@ -2449,0 +2679,1 @@
 +	{ .compatible = "mediatek,mt6768-pwrap", .data = &pwrap_mt6768 },
-@@ -2547,0 +2777,2 @@
+@@ -2547,0 +2778,2 @@
 +	else if (wrp->master->type == PWRAP_MT6768)
 +		mask_done = PWRAP_STATE_INIT_DONE0_MT8186; /* vendor V2 init-done bit */

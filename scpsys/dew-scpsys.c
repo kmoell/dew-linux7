@@ -31,8 +31,8 @@
 #define POLL_DELAY_US		10
 #define POLL_TIMEOUT_US		10000
 
-#define BP_IFR(set, clr, sta, mask)	{ .set = (set), .clr = (clr), .sta = (sta), .mask = (mask), .ign_ack = true }
-#define BP_SMI(set, clr, sta, mask)	{ .set = (set), .clr = (clr), .sta = (sta), .mask = (mask), .smi = true, .ign_ack = true }
+#define BP_IFR(_s, _c, _st, _m)	{ .set = (_s), .clr = (_c), .sta = (_st), .mask = (_m), .ign_ack = true }
+#define BP_SMI(_s, _c, _st, _m)	{ .set = (_s), .clr = (_c), .sta = (_st), .mask = (_m), .smi = true, .ign_ack = true }
 
 struct dew_bp {
 	u32 set, clr, sta, mask;
