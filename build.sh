@@ -86,6 +86,8 @@ sha256sum dew-clocks.ko >> SHA256SUMS
 make -C "$base/common" M="$base/scpsys" modules 2>&1 | tee scpsys-build.log
 cp "$base/scpsys/dew-scpsys.ko" .
 sha256sum dew-scpsys.ko >> SHA256SUMS
+modinfo dew-scpsys.ko > scpsys-modinfo.txt || true
+modinfo dew-clocks.ko > clocks-modinfo.txt || true
 sha256sum -c SHA256SUMS
 # Build a flashable AK3 zip from the fresh Image.gz (still experimental).
 ak="$base/ak"
