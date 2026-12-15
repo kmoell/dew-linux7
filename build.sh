@@ -16,6 +16,8 @@ patch -F0 -d drivers/clk/mediatek -p0 < "$base/clocks/sparse.patch"
 # Experimental MT6768 compatibles mapped to nearest Common data; not device-verified.
 sed -i '/mediatek,mt8192-i2c/a\	{ .compatible = "mediatek,mt6768-i2c", .data = \&mt8192_compat },' drivers/i2c/busses/i2c-mt65xx.c
 sed -i '/mediatek,mt8183-mmc/a\	{ .compatible = "mediatek,mt6768-mmc", .data = \&mt8183_compat},' drivers/mmc/host/mtk-sd.c
+patch -F0 -p0 < "$base/pwrap-6768.patch"
+patch -F0 -p0 < "$base/wdt-6768.patch"
 patch -d drivers/pinctrl/mediatek -p0 < "$base/gpio.patch"
 patch -d drivers/pinctrl/mediatek -p0 < "$base/eint-common.patch"
 export ARCH=arm64 LLVM=-19
@@ -85,3 +87,9 @@ make -C "$base/common" M="$base/scpsys" modules 2>&1 | tee scpsys-build.log
 cp "$base/scpsys/dew-scpsys.ko" .
 sha256sum dew-scpsys.ko >> SHA256SUMS
 sha256sum -c SHA256SUMS
+# Build a flashable AK3 zip from the fresh Image.gz (still experimental).
+ak="$base/ak"
+test -f "$ak/anykernel.sh"
+cp Image.gz "$ak/Image.gz"
+(cd "$ak" && zip -qr9 "$r/dew-7.3.1-A17-AK3-EXPERIMENTAL.zip" . -x '*.git*')
+sha256sum "$r/dew-7.3.1-A17-AK3-EXPERIMENTAL.zip" >> "$r/SHA256SUMS"

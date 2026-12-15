@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y clang-19 llvm-19 lld-19 bc flex bison libelf-dev libssl-dev libdw-dev libcap-dev zstd
+          sudo apt-get install -y clang-19 llvm-19 lld-19 bc flex bison libelf-dev libssl-dev libdw-dev libcap-dev zstd zip
       - run: bash build.sh
       - uses: actions/upload-artifact@v4
         if: always()

@@ -1,0 +1,9 @@
+--- drivers/watchdog/mtk_wdt.c
++++ drivers/watchdog/mtk_wdt.c
+@@ -98,0 +99,4 @@
++/* MT6768 experimental: reset count not verified against vendor header. */
++static const struct mtk_wdt_data mt6768_data = {
++	.toprgu_sw_rst_num = 12,
++};
+@@ -498,0 +504,1 @@
++	{ .compatible = "mediatek,mt6768-wdt", .data = &mt6768_data },
