@@ -16,7 +16,7 @@ jobs:
           sudo apt-get install -y patchelf ninja-build python3-venv libglib2.0-dev
           python3 -m venv "$RUNNER_TEMP/tools"
           source "$RUNNER_TEMP/tools/bin/activate"
-          pip install meson packaging pycotap
+          pip install meson packaging pycotap PyYAML Mako
           export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/29.0.14206865"
           test -d "$ANDROID_NDK_ROOT" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;29.0.14206865'
           bash gzvm/build.sh

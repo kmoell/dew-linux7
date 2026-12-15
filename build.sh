@@ -12,7 +12,7 @@ for i in 1 2 3; do
 done
 git checkout -q --detach "$rev"
 test "$(git rev-parse HEAD)" = "$rev"
-patch -d drivers/clk/mediatek -p0 < "$base/clocks/sparse.patch"
+patch -F0 -d drivers/clk/mediatek -p0 < "$base/clocks/sparse.patch"
 patch -d drivers/pinctrl/mediatek -p0 < "$base/gpio.patch"
 patch -d drivers/pinctrl/mediatek -p0 < "$base/eint-common.patch"
 export ARCH=arm64 LLVM=-19
@@ -78,4 +78,7 @@ done > platform-status.txt
 make -C "$base/common" M="$base/clocks" modules 2>&1 | tee clocks-build.log
 cp "$base/clocks/dew-clocks.ko" .
 sha256sum dew-clocks.ko >> SHA256SUMS
+make -C "$base/common" M="$base/scpsys" modules 2>&1 | tee scpsys-build.log
+cp "$base/scpsys/dew-scpsys.ko" .
+sha256sum dew-scpsys.ko >> SHA256SUMS
 sha256sum -c SHA256SUMS

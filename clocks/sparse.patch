@@ -1,9 +1,10 @@
 --- clk-mtk.h
 +++ clk-mtk.h
-@@ -242,1 +242,3 @@
- struct mtk_clk_desc {
+@@ -263 +263,3 @@
+-};
 +	/* Optional minimum size for sparse DT clock IDs. */
 +	unsigned int min_slots;
++};
 --- clk-mtk.c
 +++ clk-mtk.c
 @@ -517 +517 @@
