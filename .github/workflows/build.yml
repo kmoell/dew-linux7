@@ -1,5 +1,8 @@
 name: dew Android 7.3 experimental
-on: [push, workflow_dispatch]
+on:
+  push:
+    paths-ignore: ["gzvm/**", ".github/workflows/gzvm.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
