@@ -22,6 +22,15 @@ static int __init dew_fb_init(void)
 		of_node_put(fb);
 		return 0;
 	}
+	/* LK on dew leaves stale atags even when it reserves a different buffer. */
+	mem = of_find_node_by_path("/reserved-memory/mblock-17-framebuffer");
+	if (mem) {
+		struct resource lk = {};
+
+		if (!of_address_to_resource(mem, 0, &lk))
+			pr_info("dew-fb: LK reservation %pR (not proof of active scanout)\n", &lk);
+		of_node_put(mem);
+	}
 	if (of_property_read_u32(of_chosen, "atag,videolfb-islcmfound", &found) || found != 1 ||
 	    of_property_read_u32(of_chosen, "atag,videolfb-islcm_inited", &active) || active != 1 ||
 	    of_property_read_u32(of_chosen, "atag,videolfb-fb_base_l", &lo) ||
