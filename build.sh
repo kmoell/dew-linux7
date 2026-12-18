@@ -28,6 +28,20 @@ patch -F0 -p0 < "$base/pwrap-6768.patch"
 patch -F0 -p0 < "$base/wdt-6768.patch"
 patch -d drivers/pinctrl/mediatek -p0 < "$base/gpio.patch"
 patch -d drivers/pinctrl/mediatek -p0 < "$base/eint-common.patch"
+# Built-in MT6768 pinctrl/EINT: external modules are not shipped in boot.
+pinctrl_src=$(mktemp -d)
+cd "$pinctrl_src"
+for f in pinctrl-mt6768.c pinctrl-mtk-mt6768.h; do
+  curl -fsSL --retry 3 "https://raw.githubusercontent.com/MiCode/MTK_kernel_device_modules/cc23c641b9a489ec9c26c552953d901782b26365/drivers/pinctrl/mediatek/$f" -o "$f"
+done
+sha256sum -c "$base/pinctrl.sha256"
+patch -p0 < "$base/pinctrl.patch"
+patch -p0 < "$base/eint-soc.patch"
+cp pinctrl-mt6768.c pinctrl-mtk-mt6768.h "$base/common/drivers/pinctrl/mediatek/"
+sed -i '1i obj-y += pinctrl-mt6768.o' "$base/common/drivers/pinctrl/mediatek/Makefile"
+mkdir -p "$base/common/drivers/video/fbdev"
+cp "$base/dewfb/dew-fb.c" "$base/common/drivers/video/fbdev/"
+sed -i '1i obj-$(CONFIG_FB_SIMPLE) += dew-fb.o' "$base/common/drivers/video/fbdev/Makefile"
 export ARCH=arm64 LLVM=-19
 make -s kernelversion | tee "$r/version.txt"
 grep -Fx 7.3.1 "$r/version.txt"
@@ -82,12 +96,6 @@ printf '%s\n' 'obj-m := pinctrl-mt6768.o' 'ccflags-y += -I$(srctree)/drivers/pin
 make -C "$base/common" M="$p" modules 2>&1 | tee "$r/pinctrl-build.log"
 test -s pinctrl-mt6768.ko
 cp pinctrl-mt6768.ko "$r/"
-# Built-in copy: an out-of-tree module never reaches the device image.
-cp pinctrl-mt6768.c pinctrl-mtk-mt6768.h "$base/common/drivers/pinctrl/mediatek/"
-sed -i '1i obj-y += pinctrl-mt6768.o' "$base/common/drivers/pinctrl/mediatek/Makefile"
-mkdir -p "$base/common/drivers/video/fbdev"
-cp "$base/dewfb/dew-fb.c" "$base/common/drivers/video/fbdev/"
-sed -i '1i obj-$(CONFIG_FB_SIMPLE) += dew-fb.o' "$base/common/drivers/video/fbdev/Makefile"
 cd "$r"
 sha256sum wifi_ant_check.ko pinctrl-mt6768.ko >> SHA256SUMS
 # MiCode cc23c641b9a489ec9c26c552953d901782b26365 clock tables, not a boot driver.
