@@ -15,7 +15,7 @@ test "$(git rev-parse HEAD)" = "$rev"
 patch -F0 -d drivers/clk/mediatek -p0 < "$base/clocks/sparse.patch"
 # Built-in experimental MT6768 providers. Modules never reach the device image,
 # so the clock and power-domain drivers are linked into vmlinux (module_init
-# still runs at late_initcall). Stock DTS compatibles are used; unverified.
+# runs at device_initcall). Stock DTS compatibles are used; unverified.
 mkdir -p "$base/common/drivers/clk/mediatek" "$base/common/drivers/soc/mediatek"
 cp "$base"/clocks/{dew-clocks.c,tables.inc,top.inc,provider.inc,mt6768-clk.h} "$base"/common/drivers/clk/mediatek/
 cp "$base"/scpsys/{dew-scpsys.c,mt6768-power.h} "$base"/common/drivers/soc/mediatek/
@@ -52,8 +52,11 @@ cp .config "$r/effective.config"
 for f in dew soc device; do
  grep -E '^CONFIG_.*=[ym]$' "$base/$f.config" | grep -vxFf .config > "$r/$f-missing.txt" || true
 done
-for key in ARM64 ARCH_MEDIATEK ARM64_4K_PAGES ANDROID_BINDER_IPC ANDROID_BINDERFS; do grep -Fx "CONFIG_$key=y" .config; done
+for key in ARM64 ARCH_MEDIATEK ARM64_4K_PAGES ANDROID_BINDER_IPC ANDROID_BINDERFS FB_SIMPLE FRAMEBUFFER_CONSOLE TOUCHSCREEN_GOODIX; do grep -Fx "CONFIG_$key=y" .config; done
 make -j"$(nproc)" Image.gz 2>&1 | tee "$r/build.log" | tail -50
+for init in mt6768_pinctrl_driver_init dew_fb_init dew_validate dew_driver_init goodix_ts_driver_init; do
+  grep -E " [tT] ${init}$" System.map || exit 1
+done > "$r/builtin-init.txt"
 img=arch/arm64/boot/Image
 test "$(od -An -tx1 -j56 -N4 "$img" | tr -d ' ')" = 41524d64
 gzip -dc "$img.gz" | cmp - "$img"
@@ -82,17 +85,9 @@ echo 'obj-m := wifi_ant_check.o' > Makefile
 make -C "$base/common" M="$v" modules 2>&1 | tee "$r/wifi-build.log"
 test -s wifi_ant_check.ko
 cp wifi_ant_check.ko "$r/"
-# Compile-only MT6768 EINT trial.
-grep -Fx CONFIG_EINT_MTK=y "$r/effective.config"
-p=$(mktemp -d)
+# Reuse the already verified sources for the standalone compile test.
+p=$pinctrl_src
 cd "$p"
-grep -Fx CONFIG_PINCTRL_MTK_PARIS=y "$r/effective.config"
-for f in pinctrl-mt6768.c pinctrl-mtk-mt6768.h; do
-  curl -fsSL --retry 3 "https://raw.githubusercontent.com/MiCode/MTK_kernel_device_modules/cc23c641b9a489ec9c26c552953d901782b26365/drivers/pinctrl/mediatek/$f" -o "$f"
-done
-sha256sum -c "$base/pinctrl.sha256"
-patch -p0 < "$base/pinctrl.patch"
-patch -p0 < "$base/eint-soc.patch"
 printf '%s\n' 'obj-m := pinctrl-mt6768.o' 'ccflags-y += -I$(srctree)/drivers/pinctrl/mediatek' > Makefile
 make -C "$base/common" M="$p" modules 2>&1 | tee "$r/pinctrl-build.log"
 test -s pinctrl-mt6768.ko
@@ -100,7 +95,7 @@ cp pinctrl-mt6768.ko "$r/"
 cd "$r"
 sha256sum wifi_ant_check.ko pinctrl-mt6768.ko >> SHA256SUMS
 # MiCode cc23c641b9a489ec9c26c552953d901782b26365 clock tables, not a boot driver.
-tail -16 "$base/port.config" | while IFS='=' read -r key requested; do
+grep '^CONFIG_' "$base/port.config" | while IFS='=' read -r key requested; do
   grep -m1 "^$key=" effective.config || echo "$key=unavailable"
 done > platform-status.txt
 make -C "$base/common" M="$base/clocks" modules 2>&1 | tee clocks-build.log
@@ -116,6 +111,11 @@ sha256sum -c SHA256SUMS
 ak="$base/ak"
 test -f "$ak/anykernel.sh"
 cp Image.gz "$ak/Image.gz"
-cp "$base/overl.dtbo" "$ak/overlay.dtbo"
-(cd "$ak" && zip -qr9 "$r/dew-7.3.1-A17-AK3-EXPERIMENTAL.zip" . -x '*.git*')
-sha256sum "$r/dew-7.3.1-A17-AK3-EXPERIMENTAL.zip" >> "$r/SHA256SUMS"
+zipname=dew-7.3.1-A17-AK3-EXPERIMENTAL.zip
+rm -f "$r/$zipname"
+(cd "$ak" && zip -qr9 "$r/$zipname" . -x '*.git*')
+unzip -Z1 "$zipname" > ak-files.txt
+if grep -E '(^|/)(dtb|dtbo|.*\.dtbo?)$' ak-files.txt; then exit 1; fi
+unzip -p "$zipname" Image.gz | cmp - Image.gz
+sha256sum "$zipname" >> SHA256SUMS
+sha256sum -c SHA256SUMS
