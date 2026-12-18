@@ -39,9 +39,6 @@ patch -p0 < "$base/pinctrl.patch"
 patch -p0 < "$base/eint-soc.patch"
 cp pinctrl-mt6768.c pinctrl-mtk-mt6768.h "$base/common/drivers/pinctrl/mediatek/"
 sed -i '1i obj-y += pinctrl-mt6768.o' "$base/common/drivers/pinctrl/mediatek/Makefile"
-mkdir -p "$base/common/drivers/video/fbdev"
-cp "$base/dewfb/dew-fb.c" "$base/common/drivers/video/fbdev/"
-sed -i '1i obj-$(CONFIG_FB_SIMPLE) += dew-fb.o' "$base/common/drivers/video/fbdev/Makefile"
 cd "$base/common"
 cp "$base/touch/dew-nvt.c" drivers/input/touchscreen/
 echo "obj-y += dew-nvt.o" >> drivers/input/touchscreen/Makefile
@@ -56,7 +53,7 @@ for f in dew soc device; do
 done
 for key in ARM64 ARCH_MEDIATEK ARM64_4K_PAGES ANDROID_BINDER_IPC ANDROID_BINDERFS FB_SIMPLE FRAMEBUFFER_CONSOLE SPI_MT65XX INPUT_TOUCHSCREEN; do grep -Fx "CONFIG_$key=y" .config; done
 make -j"$(nproc)" Image.gz 2>&1 | tee "$r/build.log" | tail -50
-for init in mt6768_pinctrl_driver_init dew_fb_init dew_validate dew_driver_init dew_nvt_driver_init; do
+for init in mt6768_pinctrl_driver_init dew_validate dew_driver_init dew_nvt_driver_init; do
   grep -E " [tT] ${init}$" System.map || exit 1
 done > "$r/builtin-init.txt"
 img=arch/arm64/boot/Image
