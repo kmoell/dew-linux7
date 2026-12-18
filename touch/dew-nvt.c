@@ -9,6 +9,8 @@
 #include <linux/input/mt.h>
 #include <linux/interrupt.h>
 #include <linux/module.h>
+#include <linux/kernel.h>
+#include <linux/unaligned.h>
 #include <linux/mutex.h>
 #include <linux/workqueue.h>
 #include <linux/of.h>
