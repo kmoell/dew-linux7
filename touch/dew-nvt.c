@@ -2,6 +2,7 @@
 /* NT36528(A) warm handoff only. Protocol: MiCode cc23c641, nt36528_spi.
  * Do not reset the shared panel or write firmware on unidentified modules.
  */
+#include <linux/delay.h>
 #include <linux/gpio/consumer.h>
 #include <linux/input/mt.h>
 #include <linux/interrupt.h>
@@ -9,6 +10,8 @@
 #include <linux/of.h>
 #include <linux/spi/spi.h>
 
+#define DEW_PANEL "dsi_panel_p15a_42_02_0a_dsc_vdo"
+#define DEW_FW "novatek_ts_tcl_1st_fw.bin"
 #define CONTACTS 10
 #define REPORT 65
 struct dew_nvt {
@@ -66,9 +69,14 @@ static int dew_touch_probe(struct spi_device *spi)
 	struct dew_nvt *ts;
 	struct input_dev *in;
 	struct gpio_desc *gpio;
-	int irq, ret;
+	const char *args;
+	int irq, ret, attempt;
 
 	if (!of_machine_is_compatible("mediatek,MT6768") || (spi->mode & (SPI_CPOL | SPI_CPHA)))
+		return -ENODEV;
+	/* Same bootargs selector as MiCode: other P15A revisions share CS0. */
+	if (!of_chosen || of_property_read_string(of_chosen, "bootargs", &args) ||
+	    !strstr(args, DEW_PANEL))
 		return -ENODEV;
 	ts = devm_kzalloc(dev, sizeof(*ts), GFP_KERNEL);
 	if (!ts)
@@ -81,11 +89,20 @@ static int dew_touch_probe(struct spi_device *spi)
 	ret = spi_write(spi, ts->tx, 3);
 	if (ret)
 		return ret;
-	ret = dew_read(ts, 0x78, 2);
+	/* 38 FWINFO bytes after the command and dummy byte. */
+	for (attempt = 0; attempt < 4; attempt++) {
+		if (attempt)
+			msleep(20);
+		ret = dew_read(ts, 0x78, 38);
+		if (!ret && ts->rx[2] + ts->rx[3] == 255 && ts->rx[4] && ts->rx[5])
+			break;
+	}
 	if (ret)
-		return ret;
-	if (ts->rx[2] + ts->rx[3] != 255)
-		return dev_err_probe(dev, -ENODEV, "no running NT36528 firmware detected\n");
+		return dev_err_probe(dev, ret, "FWINFO SPI read failed\n");
+	if (attempt == 4)
+		return dev_err_probe(dev, -ENODEV, "no valid FWINFO; expected %s\n", DEW_FW);
+	dev_info(dev, "%s: fw=%02x PID=%02x%02x matrix=%ux%u\n",
+		 DEW_PANEL, ts->rx[2], ts->rx[37], ts->rx[36], ts->rx[4], ts->rx[5]);
 	irq = spi->irq;
 	if (irq <= 0) {
 		gpio = devm_gpiod_get(dev, "novatek,irq", GPIOD_IN);
