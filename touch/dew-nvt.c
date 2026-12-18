@@ -3,6 +3,7 @@
  * Do not reset the shared panel or write firmware on unidentified modules.
  */
 #include <linux/delay.h>
+#include <linux/firmware.h>
 #include <linux/gpio/consumer.h>
 #include <linux/input/mt.h>
 #include <linux/interrupt.h>
@@ -63,6 +64,40 @@ static irqreturn_t dew_touch_irq(int irq, void *arg)
 	return IRQ_HANDLED;
 }
 
+/* MiCode nt36xxx_fw_update.c: last marked 4 KiB sector contains VER/~VER.
+ * Sanity check only; not authentication or a controller download. */
+static int dew_image_version(const u8 *data, size_t size)
+{
+	size_t end;
+
+	if (size != 128 * 1024)
+		return -EINVAL;
+	for (end = size; end >= 4096; end -= 4096) {
+		const u8 *tail = data + end - 3;
+		const u8 *ver = data + end - 4096;
+
+		if (memcmp(tail, "NVT", 3) && memcmp(tail, "MOD", 3))
+			continue;
+		return ver[0] + ver[1] == 255 ? ver[0] : -EBADMSG;
+	}
+	return -EBADMSG;
+}
+
+static int dew_cold_check(struct device *dev)
+{
+	const struct firmware *fw;
+	int ret = request_firmware_direct(&fw, DEW_FW, dev);
+
+	if (ret)
+		return dev_err_probe(dev, ret, "%s unavailable at probe\n", DEW_FW);
+	ret = dew_image_version(fw->data, fw->size);
+	release_firmware(fw);
+	if (ret < 0)
+		return dev_err_probe(dev, ret, "invalid %s layout\n", DEW_FW);
+	dev_info(dev, "%s version 0x%02x (stock 0x0a)\n", DEW_FW, ret);
+	return dev_err_probe(dev, -EOPNOTSUPP, "cold firmware upload not implemented\n");
+}
+
 static int dew_touch_probe(struct spi_device *spi)
 {
 	struct device *dev = &spi->dev;
@@ -100,7 +135,9 @@ static int dew_touch_probe(struct spi_device *spi)
 	if (ret)
 		return dev_err_probe(dev, ret, "FWINFO SPI read failed\n");
 	if (attempt == 4)
-		return dev_err_probe(dev, -ENODEV, "no valid FWINFO; expected %s\n", DEW_FW);
+		return dew_cold_check(dev);
+	if (ts->rx[4] != 18 || ts->rx[5] != 32 || ts->rx[12] != 0)
+		return dev_err_probe(dev, -ENODEV, "unexpected Huaxing matrix or keys\n");
 	dev_info(dev, "%s: fw=%02x PID=%02x%02x matrix=%ux%u\n",
 		 DEW_PANEL, ts->rx[2], ts->rx[37], ts->rx[36], ts->rx[4], ts->rx[5]);
 	irq = spi->irq;
@@ -142,4 +179,5 @@ static struct spi_driver dew_nvt_driver = {
 	.probe = dew_touch_probe,
 };
 module_spi_driver(dew_nvt_driver);
+MODULE_FIRMWARE(DEW_FW);
 MODULE_LICENSE("GPL");
