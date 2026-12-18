@@ -42,6 +42,7 @@ sed -i '1i obj-y += pinctrl-mt6768.o' "$base/common/drivers/pinctrl/mediatek/Mak
 mkdir -p "$base/common/drivers/video/fbdev"
 cp "$base/dewfb/dew-fb.c" "$base/common/drivers/video/fbdev/"
 sed -i '1i obj-$(CONFIG_FB_SIMPLE) += dew-fb.o' "$base/common/drivers/video/fbdev/Makefile"
+cd "$base/common"
 export ARCH=arm64 LLVM=-19
 make -s kernelversion | tee "$r/version.txt"
 grep -Fx 7.3.1 "$r/version.txt"
